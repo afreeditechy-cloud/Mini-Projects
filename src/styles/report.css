@@ -1,0 +1,185 @@
+/* ==========================================================================
+   NAWI Evaluation System - Report Styles & Native Print Layout
+   ========================================================================== */
+
+.report-document {
+  background-color: #ffffff;
+  color: #111827;
+  font-family: 'Times New Roman', Times, Georgia, serif;
+  padding: 2.5rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-medium);
+  box-shadow: var(--shadow-lg);
+  max-width: 900px;
+  margin: 0 auto;
+  line-height: 1.4;
+}
+
+.report-header {
+  text-align: center;
+  border-bottom: 2px solid #111827;
+  padding-bottom: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.report-institution {
+  font-size: 1.15rem;
+  font-weight: bold;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.25rem;
+  text-transform: uppercase;
+}
+
+.report-title {
+  font-size: 1.35rem;
+  font-weight: bold;
+  margin-bottom: 0.25rem;
+}
+
+.report-subtitle {
+  font-size: 0.85rem;
+  color: #4b5563;
+}
+
+.report-grid-meta {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid #d1d5db;
+  padding-bottom: 1.25rem;
+}
+
+.report-meta-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.report-meta-table td {
+  padding: 0.25rem 0.5rem;
+  vertical-align: top;
+}
+
+.report-meta-label {
+  font-weight: bold;
+  width: 38%;
+  color: #111827;
+}
+
+.report-qr-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-left: 1px solid #e5e7eb;
+  padding-left: 1rem;
+}
+
+.report-qr-image {
+  width: 120px;
+  height: 120px;
+  border: 1px solid #e5e7eb;
+  padding: 4px;
+}
+
+.report-qr-caption {
+  font-size: 0.75rem;
+  font-style: italic;
+  color: #6b7280;
+  margin-top: 0.4rem;
+  text-align: center;
+}
+
+/* Report Sections */
+.report-section {
+  margin-bottom: 1.5rem;
+}
+
+.report-section-title {
+  font-size: 1rem;
+  font-weight: bold;
+  border-bottom: 1px solid #9ca3af;
+  padding-bottom: 0.25rem;
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 0.65rem;
+  font-size: 0.85rem;
+}
+
+.report-table th, .report-table td {
+  border: 1px solid #9ca3af;
+  padding: 0.4rem 0.6rem;
+  text-align: center;
+}
+
+.report-table th {
+  background-color: #f3f4f6;
+  font-weight: bold;
+}
+
+.report-summary-bar {
+  font-size: 0.875rem;
+  font-weight: bold;
+  margin-bottom: 0.75rem;
+  background-color: #f9fafb;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #e5e7eb;
+}
+
+.report-attestation-box {
+  border: 1px solid #4b5563;
+  padding: 1rem;
+  margin-top: 1.5rem;
+  font-size: 0.85rem;
+}
+
+.report-signature-row {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1.5rem;
+}
+
+.report-signature-block {
+  text-align: center;
+  width: 45%;
+  border-top: 1px solid #111827;
+  padding-top: 0.5rem;
+  font-size: 0.85rem;
+}
+
+/* Print Media Query */
+@media print {
+  body {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .sidebar, .topbar, .modal-backdrop .modal-header, .modal-footer, .no-print, .toast-container {
+    display: none !important;
+  }
+
+  .app-layout, .main-wrapper, .page-container {
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+    width: 100% !important;
+  }
+
+  .report-document {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+
+  @page {
+    margin: 1.5cm;
+    size: A4 portrait;
+  }
+}
