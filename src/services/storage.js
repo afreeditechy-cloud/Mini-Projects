@@ -236,7 +236,18 @@ export function toggleWeightStatus(id) {
 
 // ================= ACCEPTANCE LIMITS =================
 export function getAcceptanceLimits() {
-  return safeGet(STORAGE_KEYS.LIMITS, INITIAL_ACCEPTANCE_LIMITS);
+  const stored = safeGet(STORAGE_KEYS.LIMITS, INITIAL_ACCEPTANCE_LIMITS);
+  return {
+    ...INITIAL_ACCEPTANCE_LIMITS,
+    ...stored,
+    accuracyTolerance: Number(stored?.accuracyTolerance ?? INITIAL_ACCEPTANCE_LIMITS.accuracyTolerance),
+    repeatabilityMaxRange: Number(stored?.repeatabilityMaxRange ?? INITIAL_ACCEPTANCE_LIMITS.repeatabilityMaxRange),
+    eccentricityMaxDifference: Number(stored?.eccentricityMaxDifference ?? INITIAL_ACCEPTANCE_LIMITS.eccentricityMaxDifference),
+    tareFunctionTolerance: Number(stored?.tareFunctionTolerance ?? INITIAL_ACCEPTANCE_LIMITS.tareFunctionTolerance),
+    tareSettingTolerance: Number(stored?.tareSettingTolerance ?? INITIAL_ACCEPTANCE_LIMITS.tareSettingTolerance),
+    discriminationTolerance: Number(stored?.discriminationTolerance ?? INITIAL_ACCEPTANCE_LIMITS.discriminationTolerance),
+    zeroReturnTolerance: Number(stored?.zeroReturnTolerance ?? INITIAL_ACCEPTANCE_LIMITS.zeroReturnTolerance),
+  };
 }
 
 export function updateAcceptanceLimits(newLimits, updatedBy = 'Admin') {
@@ -246,6 +257,10 @@ export function updateAcceptanceLimits(newLimits, updatedBy = 'Admin') {
     accuracyTolerance: Number(newLimits.accuracyTolerance),
     repeatabilityMaxRange: Number(newLimits.repeatabilityMaxRange),
     eccentricityMaxDifference: Number(newLimits.eccentricityMaxDifference),
+    tareFunctionTolerance: Number(newLimits.tareFunctionTolerance ?? current.tareFunctionTolerance),
+    tareSettingTolerance: Number(newLimits.tareSettingTolerance ?? current.tareSettingTolerance),
+    discriminationTolerance: Number(newLimits.discriminationTolerance ?? current.discriminationTolerance),
+    zeroReturnTolerance: Number(newLimits.zeroReturnTolerance ?? current.zeroReturnTolerance),
     unit: 'g',
     lastUpdatedBy: updatedBy,
     lastUpdatedAt: new Date().toISOString(),

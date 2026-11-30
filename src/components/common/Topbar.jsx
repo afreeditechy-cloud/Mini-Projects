@@ -1,5 +1,5 @@
 import React from 'react';
-import { Menu, ChevronRight, UserCircle, LogOut } from 'lucide-react';
+import { Menu, ChevronRight, LogOut } from 'lucide-react';
 import { DEMO_CREDENTIALS, switchDemoRole } from '../../services/authService';
 
 export default function Topbar({

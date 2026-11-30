@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Modal from '../../components/common/Modal';
 import { generateApplicationNumber, saveApplication } from '../../services/storage';
 
@@ -10,23 +10,21 @@ export default function NewApplicationModal({
   onSaved,
   onToast,
 }) {
-  const [appNumber, setAppNumber] = useState('');
-  const [selectedInstId, setSelectedInstId] = useState('');
-  const [serialNumber, setSerialNumber] = useState('');
+  const [appNumber, setAppNumber] = useState(() => generateApplicationNumber());
+  const [selectedInstId, setSelectedInstId] = useState(() => instruments?.[0]?.id || '');
+  const [serialNumber, setSerialNumber] = useState(() => instruments?.[0]?.serialNumber || '');
   const [notes, setNotes] = useState('');
-  const [appDate, setAppDate] = useState(new Date().toISOString().split('T')[0]);
+  const [appDate, setAppDate] = useState(() => new Date().toISOString().split('T')[0]);
 
-  useEffect(() => {
-    if (isOpen) {
-      setAppNumber(generateApplicationNumber());
-      if (instruments.length > 0) {
-        setSelectedInstId(instruments[0].id);
-        setSerialNumber(instruments[0].serialNumber);
-      }
-      setNotes('');
-      setAppDate(new Date().toISOString().split('T')[0]);
+  const resetForm = () => {
+    setAppNumber(generateApplicationNumber());
+    if (instruments.length > 0) {
+      setSelectedInstId(instruments[0].id);
+      setSerialNumber(instruments[0].serialNumber);
     }
-  }, [isOpen, instruments]);
+    setNotes('');
+    setAppDate(new Date().toISOString().split('T')[0]);
+  };
 
   const handleInstrumentChange = (instId) => {
     setSelectedInstId(instId);
@@ -65,7 +63,13 @@ export default function NewApplicationModal({
         : `Application ${appNumber} saved as draft.`,
       'success'
     );
+    resetForm();
     onSaved();
+    onClose();
+  };
+
+  const handleModalClose = () => {
+    resetForm();
     onClose();
   };
 
@@ -74,12 +78,12 @@ export default function NewApplicationModal({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleModalClose}
       title="Create New NAWI Evaluation Application"
       size="lg"
       footer={
         <>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>
+          <button type="button" className="btn btn-secondary" onClick={handleModalClose}>
             Cancel
           </button>
           <button

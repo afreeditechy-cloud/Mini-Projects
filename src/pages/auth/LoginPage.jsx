@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Scale, Eye, EyeOff, LogIn, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { Scale, Eye, EyeOff, LogIn, ShieldCheck } from 'lucide-react';
 import { login, DEMO_CREDENTIALS } from '../../services/authService';
 
 export default function LoginPage({ onLoginSuccess }) {

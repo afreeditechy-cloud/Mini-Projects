@@ -44,6 +44,10 @@ export default function PrintableReport({ report }) {
   const accuracy = tests?.accuracy;
   const repeatability = tests?.repeatability;
   const eccentricity = tests?.eccentricity;
+  const tareFunction = tests?.tareFunction;
+  const tareSetting = tests?.tareSetting;
+  const discrimination = tests?.discrimination;
+  const zeroReturn = tests?.zeroReturn;
 
   return (
     <div className="report-document" id="printable-report">
@@ -292,6 +296,170 @@ export default function PrintableReport({ report }) {
         </table>
         <div className="report-summary-bar">
           Section Result: {eccentricity?.result || 'N/A'} (Acceptance Difference Limit: &le; {eccentricity?.maxDifferenceLimit || 10} g)
+        </div>
+      </div>
+
+      {/* TEST 4: TARE FUNCTION TEST */}
+      <div className="report-section">
+        <div className="report-section-title">
+          4. Tare Function Test (Formula: Expected Net = Gross - Tare; Error = Indicated Net - Expected Net)
+        </div>
+        <table className="report-table">
+          <thead>
+            <tr>
+              <th>Seq</th>
+              <th>Gross Load</th>
+              <th>Tare Load</th>
+              <th>Expected Net</th>
+              <th>Indicated Net</th>
+              <th>Error</th>
+              <th>Absolute Error</th>
+              <th>Acceptance Limit</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(tareFunction?.observations || []).map((o, idx) => (
+              <tr key={idx}>
+                <td>{o.seq || idx + 1}</td>
+                <td>{o.grossLoad} g</td>
+                <td>{o.tareLoad} g</td>
+                <td>{o.expectedNet} g</td>
+                <td>{o.indicatedNet} g</td>
+                <td>{o.error !== null ? `${o.error >= 0 ? '+' : ''}${o.error} g` : 'N/A'}</td>
+                <td>{o.absError !== null ? `${o.absError} g` : 'N/A'}</td>
+                <td>±{tareFunction?.tolerance || 5} g</td>
+                <td><strong>{o.pass ? 'PASS' : o.status || 'FAIL'}</strong></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="report-summary-bar">
+          Section Result: {tareFunction?.result || 'N/A'} (Configured Tolerance Limit: ±{tareFunction?.tolerance || 5} g)
+        </div>
+      </div>
+
+      {/* TEST 5: TARE SETTING ACCURACY */}
+      <div className="report-section">
+        <div className="report-section-title">
+          5. Tare Setting Accuracy — Simplified Project Method (Formula: Tare Setting Error = Observed Residual Error)
+        </div>
+        <div style={{ fontSize: '0.8rem', color: '#4b5563', marginBottom: '0.4rem', fontStyle: 'italic' }}>
+          Simplified evaluation method checking indicated residual tare error directly against tolerance.
+        </div>
+        <table className="report-table">
+          <thead>
+            <tr>
+              <th>Seq</th>
+              <th>Applied Tare Load</th>
+              <th>Observed Residual Error</th>
+              <th>Additional Ref Load</th>
+              <th>Error</th>
+              <th>Absolute Error</th>
+              <th>Acceptance Limit</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(tareSetting?.observations || []).map((o, idx) => (
+              <tr key={idx}>
+                <td>{o.seq || idx + 1}</td>
+                <td>{o.tareLoad} g</td>
+                <td>{o.observedResidual} g</td>
+                <td>{o.additionalLoad || 0} g</td>
+                <td>{o.error !== null ? `${o.error >= 0 ? '+' : ''}${o.error} g` : 'N/A'}</td>
+                <td>{o.absError !== null ? `${o.absError} g` : 'N/A'}</td>
+                <td>±{tareSetting?.tolerance || 5} g</td>
+                <td><strong>{o.pass ? 'PASS' : o.status || 'FAIL'}</strong></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="report-summary-bar">
+          Section Result: {tareSetting?.result || 'N/A'} (Configured Tolerance Limit: ±{tareSetting?.tolerance || 5} g) [Simplified Check]
+        </div>
+      </div>
+
+      {/* TEST 6: DISCRIMINATION TEST */}
+      <div className="report-section">
+        <div className="report-section-title">
+          6. Discrimination Test — Simplified Check (Formula: Indication Change = Final - Initial vs d = 10 g)
+        </div>
+        <div style={{ fontSize: '0.8rem', color: '#4b5563', marginBottom: '0.4rem', fontStyle: 'italic' }}>
+          Simplified evaluation checking whether an added reference load produces the expected indication change d=10 g within tolerance.
+        </div>
+        <table className="report-table">
+          <thead>
+            <tr>
+              <th>Seq</th>
+              <th>Initial Ref Load</th>
+              <th>Initial Indication</th>
+              <th>Added Ref Load</th>
+              <th>Final Indication</th>
+              <th>Observed Change</th>
+              <th>Expected (d)</th>
+              <th>Difference</th>
+              <th>Acceptance Limit</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(discrimination?.observations || []).map((o, idx) => (
+              <tr key={idx}>
+                <td>{o.seq || idx + 1}</td>
+                <td>{o.initialLoad} g</td>
+                <td>{o.initialIndication} g</td>
+                <td>{o.additionalLoad} g</td>
+                <td>{o.finalIndication} g</td>
+                <td>{o.indicationChange !== null ? `${o.indicationChange} g` : 'N/A'}</td>
+                <td>{o.expectedChange !== null ? `${o.expectedChange} g` : (o.scaleIntervalD ? `${o.scaleIntervalD} g` : '10 g')}</td>
+                <td>{o.difference !== null ? `${o.difference} g` : 'N/A'}</td>
+                <td>&le; {discrimination?.tolerance || 5} g</td>
+                <td><strong>{o.pass ? 'PASS' : o.status || 'FAIL'}</strong></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="report-summary-bar">
+          Section Result: {discrimination?.result || 'N/A'} (Tolerance Limit: &le; {discrimination?.tolerance || 5} g vs d={discrimination?.scaleIntervalD || 10} g) [Simplified Check]
+        </div>
+      </div>
+
+      {/* TEST 7: ZERO RETURN TEST */}
+      <div className="report-section">
+        <div className="report-section-title">
+          7. Zero Return Test (Formula: Zero Return Error = |Final Zero Indication - Initial Zero Indication|)
+        </div>
+        <table className="report-table">
+          <thead>
+            <tr>
+              <th>Seq</th>
+              <th>Initial Zero Indication</th>
+              <th>Applied Ref Load</th>
+              <th>Duration</th>
+              <th>Final Zero Indication</th>
+              <th>Zero Return Error</th>
+              <th>Acceptance Limit</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(zeroReturn?.observations || []).map((o, idx) => (
+              <tr key={idx}>
+                <td>{o.seq || idx + 1}</td>
+                <td>{o.initialZero} g</td>
+                <td>{o.appliedLoad} g</td>
+                <td>{o.durationMinutes} min</td>
+                <td>{o.finalZero} g</td>
+                <td>{o.zeroReturnError !== null ? `${o.zeroReturnError} g` : 'N/A'}</td>
+                <td>&le; {zeroReturn?.tolerance || 5} g</td>
+                <td><strong>{o.pass ? 'PASS' : o.status || 'FAIL'}</strong></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="report-summary-bar">
+          Section Result: {zeroReturn?.result || 'N/A'} (Acceptance Drift Limit: &le; {zeroReturn?.tolerance || 5} g)
         </div>
       </div>
 

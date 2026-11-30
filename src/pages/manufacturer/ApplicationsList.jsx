@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import StatusBadge from '../../components/common/StatusBadge';
 import EmptyState from '../../components/common/EmptyState';
-import { Plus, Search, Eye, FileText, Send, Printer, Download } from 'lucide-react';
+import { Plus, Search, Eye, Send, Printer } from 'lucide-react';
 import { updateApplication } from '../../services/storage';
 
 export default function ApplicationsList({

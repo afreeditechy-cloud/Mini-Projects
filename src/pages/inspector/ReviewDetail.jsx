@@ -9,12 +9,12 @@ import {
   AlertTriangle,
   FileCheck2,
   Scale,
-  Calculator,
-  User,
-  Calendar,
   Layers,
   Repeat,
   Compass,
+  Settings,
+  Sliders,
+  RotateCcw,
 } from 'lucide-react';
 import {
   saveTestSession,
@@ -22,6 +22,16 @@ import {
   saveReport,
   generateReportNumber,
 } from '../../services/storage';
+
+const INSPECTION_TABS = [
+  { id: 'accuracy', label: '1. Accuracy', fullName: 'Accuracy of Indication', icon: Layers },
+  { id: 'repeatability', label: '2. Repeatability', fullName: 'Repeatability', icon: Repeat },
+  { id: 'eccentricity', label: '3. Eccentricity', fullName: 'Eccentricity', icon: Compass },
+  { id: 'tareFunction', label: '4. Tare Function', fullName: 'Tare Function Test', icon: Scale },
+  { id: 'tareSetting', label: '5. Tare Setting', fullName: 'Tare Setting Accuracy', icon: Settings },
+  { id: 'discrimination', label: '6. Discrimination', fullName: 'Discrimination Test', icon: Sliders },
+  { id: 'zeroReturn', label: '7. Zero Return', fullName: 'Zero Return Test', icon: RotateCcw },
+];
 
 export default function ReviewDetail({
   application,
@@ -46,16 +56,26 @@ export default function ReviewDetail({
   const accuracy = session.tests?.accuracy;
   const repeatability = session.tests?.repeatability;
   const eccentricity = session.tests?.eccentricity;
+  const tareFunction = session.tests?.tareFunction;
+  const tareSetting = session.tests?.tareSetting;
+  const discrimination = session.tests?.discrimination;
+  const zeroReturn = session.tests?.zeroReturn;
 
-  // Check if any test is NOT_EVALUATED
-  const hasNotEvaluated =
-    accuracy?.result === 'NOT_EVALUATED' ||
-    repeatability?.result === 'NOT_EVALUATED' ||
-    eccentricity?.result === 'NOT_EVALUATED';
+  const testResults = [
+    accuracy?.result,
+    repeatability?.result,
+    eccentricity?.result,
+    tareFunction?.result,
+    tareSetting?.result,
+    discrimination?.result,
+    zeroReturn?.result,
+  ];
+
+  // Check if any of the 7 tests is NOT_EVALUATED
+  const hasNotEvaluated = testResults.some((r) => r === 'NOT_EVALUATED' || !r);
 
   // Approve action
   const handleApprove = () => {
-    // If not evaluated, require documented comment
     if (hasNotEvaluated && !comments.trim()) {
       onToast('A documented inspector comment is required when approving a session with NOT_EVALUATED results.', 'error');
       return;
@@ -155,7 +175,7 @@ export default function ReviewDetail({
           </button>
           <div>
             <h1>Inspection Review: {application.applicationNumber}</h1>
-            <p>{application.instrumentName} ({application.model}) • SN: {application.serialNumber}</p>
+            <p>{application.instrumentName} ({application.model}) • SN: {application.serialNumber} • 7 Evaluation Tests</p>
           </div>
         </div>
 
@@ -281,35 +301,22 @@ export default function ReviewDetail({
           {/* Test Observations & Calculation Breakdown Tabs */}
           <div className="card">
             <div className="tabs-header">
-              <button
-                type="button"
-                className={`tab-btn ${activeTab === 'accuracy' ? 'active' : ''}`}
-                onClick={() => setActiveTab('accuracy')}
-              >
-                <Layers size={16} />
-                <span>1. Accuracy of Indication</span>
-                <StatusBadge status={accuracy?.result || 'Pending'} />
-              </button>
-
-              <button
-                type="button"
-                className={`tab-btn ${activeTab === 'repeatability' ? 'active' : ''}`}
-                onClick={() => setActiveTab('repeatability')}
-              >
-                <Repeat size={16} />
-                <span>2. Repeatability</span>
-                <StatusBadge status={repeatability?.result || 'Pending'} />
-              </button>
-
-              <button
-                type="button"
-                className={`tab-btn ${activeTab === 'eccentricity' ? 'active' : ''}`}
-                onClick={() => setActiveTab('eccentricity')}
-              >
-                <Compass size={16} />
-                <span>3. Eccentricity</span>
-                <StatusBadge status={eccentricity?.result || 'Pending'} />
-              </button>
+              {INSPECTION_TABS.map((tab) => {
+                const Icon = tab.icon;
+                const result = session.tests?.[tab.id]?.result || 'Pending';
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    className={`tab-btn ${activeTab === tab.id ? 'active' : ''}`}
+                    onClick={() => setActiveTab(tab.id)}
+                  >
+                    <Icon size={15} />
+                    <span>{tab.label}</span>
+                    <StatusBadge status={result} />
+                  </button>
+                );
+              })}
             </div>
 
             {/* TAB 1: ACCURACY */}
@@ -494,6 +501,220 @@ export default function ReviewDetail({
                 </div>
               </div>
             )}
+
+            {/* TAB 4: TARE FUNCTION */}
+            {activeTab === 'tareFunction' && (
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                  <div className="calc-formula-tag">{tareFunction?.formulaName || 'Expected Net = Gross - Tare; Error = Indicated Net - Expected Net'}</div>
+                  <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                    Tolerance Limit: <strong>± {tareFunction?.tolerance || 5} g</strong>
+                  </span>
+                </div>
+
+                <div className="table-responsive" style={{ marginBottom: '1rem' }}>
+                  <table className="data-table" style={{ fontSize: '0.8rem' }}>
+                    <thead>
+                      <tr>
+                        <th>Seq</th>
+                        <th>Gross Load</th>
+                        <th>Tare Load</th>
+                        <th>Expected Net</th>
+                        <th>Indicated Net</th>
+                        <th>Calculated Error</th>
+                        <th>Tolerance</th>
+                        <th>Result</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(tareFunction?.observations || []).map((o, i) => (
+                        <tr key={i}>
+                          <td>{o.seq || i + 1}</td>
+                          <td>{o.grossLoad} g</td>
+                          <td>{o.tareLoad} g</td>
+                          <td>{o.expectedNet} g</td>
+                          <td>{o.indicatedNet} g</td>
+                          <td style={{ fontWeight: 600 }}>{o.error !== null ? `${o.error >= 0 ? '+' : ''}${o.error} g` : 'N/A'}</td>
+                          <td>±{tareFunction?.tolerance || 5} g</td>
+                          <td>
+                            <StatusBadge status={o.pass ? 'PASS' : o.status || 'FAIL'} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div style={{ background: '#f8fafc', padding: '0.75rem', borderRadius: '6px', fontSize: '0.8rem' }}>
+                  <strong>Evaluation Steps:</strong>
+                  <ul className="calc-step-list" style={{ marginTop: '0.35rem' }}>
+                    {(tareFunction?.steps || []).map((s, idx) => (
+                      <li key={idx} className="calc-step-item">{s}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 5: TARE SETTING ACCURACY */}
+            {activeTab === 'tareSetting' && (
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                  <div className="calc-formula-tag">{tareSetting?.formulaName || 'Tare Setting Error = Observed Residual Error'}</div>
+                  <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                    Tolerance Limit: <strong>± {tareSetting?.tolerance || 5} g</strong>
+                  </span>
+                </div>
+
+                <div className="table-responsive" style={{ marginBottom: '1rem' }}>
+                  <table className="data-table" style={{ fontSize: '0.8rem' }}>
+                    <thead>
+                      <tr>
+                        <th>Seq</th>
+                        <th>Tare Reference Load</th>
+                        <th>Observed Residual</th>
+                        <th>Additional Load</th>
+                        <th>Setting Error</th>
+                        <th>Tolerance</th>
+                        <th>Result</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(tareSetting?.observations || []).map((o, i) => (
+                        <tr key={i}>
+                          <td>{o.seq || i + 1}</td>
+                          <td>{o.tareLoad} g</td>
+                          <td>{o.observedResidual} g</td>
+                          <td>{o.additionalLoad || 0} g</td>
+                          <td style={{ fontWeight: 600 }}>{o.error !== null ? `${o.error >= 0 ? '+' : ''}${o.error} g` : 'N/A'}</td>
+                          <td>±{tareSetting?.tolerance || 5} g</td>
+                          <td>
+                            <StatusBadge status={o.pass ? 'PASS' : o.status || 'FAIL'} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div style={{ background: '#f8fafc', padding: '0.75rem', borderRadius: '6px', fontSize: '0.8rem' }}>
+                  <strong>Evaluation Steps:</strong>
+                  <ul className="calc-step-list" style={{ marginTop: '0.35rem' }}>
+                    {(tareSetting?.steps || []).map((s, idx) => (
+                      <li key={idx} className="calc-step-item">{s}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 6: DISCRIMINATION */}
+            {activeTab === 'discrimination' && (
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                  <div className="calc-formula-tag">{discrimination?.formulaName || 'Indication Change = Final - Initial; Difference = |Change - d|'}</div>
+                  <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                    Tolerance: <strong>± {discrimination?.tolerance || 5} g</strong> (d = {discrimination?.scaleIntervalD || 10} g)
+                  </span>
+                </div>
+
+                <div className="table-responsive" style={{ marginBottom: '1rem' }}>
+                  <table className="data-table" style={{ fontSize: '0.8rem' }}>
+                    <thead>
+                      <tr>
+                        <th>Seq</th>
+                        <th>Initial Indication</th>
+                        <th>Additional Load</th>
+                        <th>Final Indication</th>
+                        <th>Observed Change</th>
+                        <th>Expected Change</th>
+                        <th>Difference</th>
+                        <th>Result</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(discrimination?.observations || []).map((o, i) => (
+                        <tr key={i}>
+                          <td>{o.seq || i + 1}</td>
+                          <td>{o.initialIndication} g</td>
+                          <td>{o.additionalLoad} g</td>
+                          <td>{o.finalIndication} g</td>
+                          <td style={{ fontWeight: 600 }}>{o.indicationChange !== null ? `${o.indicationChange} g` : 'N/A'}</td>
+                          <td>{o.expectedChange || 10} g</td>
+                          <td style={{ fontWeight: 600 }}>{o.difference !== null ? `${o.difference} g` : 'N/A'}</td>
+                          <td>
+                            <StatusBadge status={o.pass ? 'PASS' : o.status || 'FAIL'} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div style={{ background: '#f8fafc', padding: '0.75rem', borderRadius: '6px', fontSize: '0.8rem' }}>
+                  <strong>Evaluation Steps:</strong>
+                  <ul className="calc-step-list" style={{ marginTop: '0.35rem' }}>
+                    {(discrimination?.steps || []).map((s, idx) => (
+                      <li key={idx} className="calc-step-item">{s}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 7: ZERO RETURN */}
+            {activeTab === 'zeroReturn' && (
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                  <div className="calc-formula-tag">{zeroReturn?.formulaName || 'Zero Return Error = |Final Zero - Initial Zero|'}</div>
+                  <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                    Tolerance Limit: <strong>&le; {zeroReturn?.tolerance || 5} g</strong>
+                  </span>
+                </div>
+
+                <div className="table-responsive" style={{ marginBottom: '1rem' }}>
+                  <table className="data-table" style={{ fontSize: '0.8rem' }}>
+                    <thead>
+                      <tr>
+                        <th>Seq</th>
+                        <th>Initial Zero</th>
+                        <th>Applied Load</th>
+                        <th>Duration</th>
+                        <th>Final Zero</th>
+                        <th>Zero Return Drift</th>
+                        <th>Limit</th>
+                        <th>Result</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(zeroReturn?.observations || []).map((o, i) => (
+                        <tr key={i}>
+                          <td>{o.seq || i + 1}</td>
+                          <td>{o.initialZero} g</td>
+                          <td>{o.appliedLoad} g</td>
+                          <td>{o.durationMinutes} min</td>
+                          <td>{o.finalZero} g</td>
+                          <td style={{ fontWeight: 600 }}>{o.zeroReturnError !== null ? `${o.zeroReturnError} g` : 'N/A'}</td>
+                          <td>&le; {zeroReturn?.tolerance || 5} g</td>
+                          <td>
+                            <StatusBadge status={o.pass ? 'PASS' : o.status || 'FAIL'} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div style={{ background: '#f8fafc', padding: '0.75rem', borderRadius: '6px', fontSize: '0.8rem' }}>
+                  <strong>Evaluation Steps:</strong>
+                  <ul className="calc-step-list" style={{ marginTop: '0.35rem' }}>
+                    {(zeroReturn?.steps || []).map((s, idx) => (
+                      <li key={idx} className="calc-step-item">{s}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -540,7 +761,7 @@ export default function ReviewDetail({
                     onClick={() => setApprovalConfirmOpen(true)}
                   >
                     <CheckCircle size={16} />
-                    <span>Approve Evaluation</span>
+                    <span>Approve Evaluation (7 Tests)</span>
                   </button>
 
                   <button
@@ -580,7 +801,7 @@ export default function ReviewDetail({
       >
         <div>
           <p style={{ fontSize: '0.85rem', color: '#334155', marginBottom: '0.5rem' }}>
-            Approving this evaluation will generate an official metrological verification certificate with a unique report number and QR code for the manufacturer.
+            Approving this evaluation will generate an official metrological verification certificate covering all seven evaluation tests with a unique report number and QR code for the manufacturer.
           </p>
           {hasNotEvaluated && (
             <div style={{ background: '#fffbeb', border: '1px solid #fde68a', padding: '0.65rem', borderRadius: '4px', color: '#92400e', fontSize: '0.8rem' }}>

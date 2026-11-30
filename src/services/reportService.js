@@ -354,12 +354,322 @@ export async function downloadReportPDF(report) {
     styles: { cellPadding: 1.5, lineColor: [203, 213, 225], lineWidth: 0.2 },
   });
 
-  curY = doc.lastAutoTable.finalY + 5;
+  curY = doc.lastAutoTable.finalY + 4;
 
-  // Inspector Comments & Sign-off Footer Box
+  doc.setFontSize(8);
+  doc.setFont('times', 'bold');
+  doc.text(
+    `Eccentricity Result: ${eccTest?.result || 'N/A'} (Acceptance Difference Limit: <= ${eccTest?.maxDifferenceLimit || 10} g)`,
+    margin,
+    curY
+  );
+
+  // --- PAGE 2: TESTS 4 TO 7 & INSPECTOR ATTESTATION ---
+  doc.addPage();
+
+  // Page 2 Continuation Banner
+  doc.setDrawColor(30, 41, 59);
+  doc.setLineWidth(0.6);
+  doc.line(margin, 12, pageWidth - margin, 12);
+
+  doc.setFontSize(10);
+  doc.setFont('times', 'bold');
+  doc.setTextColor(15, 23, 42);
+  doc.text('NATIONAL METROLOGY & WEIGHING INSTRUMENT BUREAU', pageWidth / 2, 17, { align: 'center' });
+
+  doc.setFontSize(8);
+  doc.setFont('times', 'italic');
+  doc.setTextColor(71, 85, 105);
+  doc.text(
+    `VERIFICATION REPORT CONTINUATION • Report No: ${report.reportNumber} • Serial No: ${report.serialNumber}`,
+    pageWidth / 2,
+    22,
+    { align: 'center' }
+  );
+
+  doc.setLineWidth(0.3);
+  doc.line(margin, 25, pageWidth - margin, 25);
+  curY = 31;
+
+  // Helper to ensure vertical room on page
+  const ensureSpace = (neededHeight) => {
+    if (curY + neededHeight > pageHeight - margin - 15) {
+      doc.addPage();
+      doc.setDrawColor(30, 41, 59);
+      doc.setLineWidth(0.6);
+      doc.line(margin, 12, pageWidth - margin, 12);
+
+      doc.setFontSize(10);
+      doc.setFont('times', 'bold');
+      doc.setTextColor(15, 23, 42);
+      doc.text('NATIONAL METROLOGY & WEIGHING INSTRUMENT BUREAU', pageWidth / 2, 17, { align: 'center' });
+
+      doc.setFontSize(8);
+      doc.setFont('times', 'italic');
+      doc.setTextColor(71, 85, 105);
+      doc.text(
+        `VERIFICATION REPORT CONTINUATION • Report No: ${report.reportNumber} • Serial No: ${report.serialNumber}`,
+        pageWidth / 2,
+        22,
+        { align: 'center' }
+      );
+
+      doc.setLineWidth(0.3);
+      doc.line(margin, 25, pageWidth - margin, 25);
+      curY = 31;
+    }
+  };
+
+  // --- 4. TARE FUNCTION TEST ---
+  ensureSpace(30);
+  doc.setFontSize(10);
+  doc.setFont('times', 'bold');
+  doc.setTextColor(15, 23, 42);
+  doc.text('4. TARE FUNCTION TEST (Formula: Expected Net = Gross - Tare; Error = Indicated Net - Expected Net)', margin, curY);
+  curY += 3;
+
+  const tareFuncRows = (report.tests?.tareFunction?.observations || []).map((o) => [
+    o.seq || 1,
+    `${o.grossLoad} g`,
+    `${o.tareLoad} g`,
+    `${o.expectedNet} g`,
+    `${o.indicatedNet} g`,
+    o.error !== null ? `${o.error >= 0 ? '+' : ''}${o.error} g` : 'N/A',
+    `±${report.tests?.tareFunction?.tolerance || 5} g`,
+    o.pass ? 'PASS' : o.status || 'FAIL',
+  ]);
+
+  autoTable(doc, {
+    startY: curY,
+    margin: { left: margin, right: margin },
+    head: [['Seq', 'Gross Load', 'Tare Load', 'Expected Net', 'Indicated Net', 'Error', 'Tolerance', 'Result']],
+    body: tareFuncRows.length > 0 ? tareFuncRows : [['1', 'N/A', 'N/A', 'N/A', 'N/A', 'N/A', '±5 g', 'NOT_EVALUATED']],
+    theme: 'grid',
+    headStyles: {
+      fillColor: [241, 245, 249],
+      textColor: [15, 23, 42],
+      fontSize: 8,
+      font: 'times',
+      fontStyle: 'bold',
+      halign: 'center',
+    },
+    bodyStyles: {
+      fontSize: 7.5,
+      font: 'times',
+      textColor: [30, 41, 59],
+      halign: 'center',
+    },
+    columnStyles: {
+      0: { cellWidth: 12 },
+      1: { cellWidth: 26 },
+      2: { cellWidth: 26 },
+      3: { cellWidth: 26 },
+      4: { cellWidth: 26 },
+      5: { cellWidth: 22 },
+      6: { cellWidth: 24 },
+      7: { cellWidth: 20, fontStyle: 'bold' },
+    },
+    styles: { cellPadding: 1.5, lineColor: [203, 213, 225], lineWidth: 0.2 },
+  });
+
+  curY = doc.lastAutoTable.finalY + 4;
+  doc.setFontSize(8);
+  doc.setFont('times', 'bold');
+  doc.text(
+    `Tare Function Result: ${report.tests?.tareFunction?.result || 'N/A'} (Tolerance Limit: ±${report.tests?.tareFunction?.tolerance || 5} g)`,
+    margin,
+    curY
+  );
+  curY += 7;
+
+  // --- 5. TARE SETTING ACCURACY (SIMPLIFIED PROJECT METHOD) ---
+  ensureSpace(30);
+  doc.setFontSize(10);
+  doc.setFont('times', 'bold');
+  doc.text('5. TARE SETTING ACCURACY — SIMPLIFIED (Formula: Tare Setting Error = Observed Residual Error)', margin, curY);
+  curY += 3;
+
+  const tareSetRows = (report.tests?.tareSetting?.observations || []).map((o) => [
+    o.seq || 1,
+    `${o.tareLoad} g`,
+    `${o.observedResidual} g`,
+    `${o.additionalLoad || 0} g`,
+    o.error !== null ? `${o.error >= 0 ? '+' : ''}${o.error} g` : 'N/A',
+    `±${report.tests?.tareSetting?.tolerance || 5} g`,
+    o.pass ? 'PASS' : o.status || 'FAIL',
+  ]);
+
+  autoTable(doc, {
+    startY: curY,
+    margin: { left: margin, right: margin },
+    head: [['Seq', 'Applied Tare', 'Observed Residual', 'Additional Load', 'Calculated Error', 'Tolerance', 'Result']],
+    body: tareSetRows.length > 0 ? tareSetRows : [['1', 'N/A', 'N/A', 'N/A', 'N/A', '±5 g', 'NOT_EVALUATED']],
+    theme: 'grid',
+    headStyles: {
+      fillColor: [241, 245, 249],
+      textColor: [15, 23, 42],
+      fontSize: 8,
+      font: 'times',
+      fontStyle: 'bold',
+      halign: 'center',
+    },
+    bodyStyles: {
+      fontSize: 7.5,
+      font: 'times',
+      textColor: [30, 41, 59],
+      halign: 'center',
+    },
+    columnStyles: {
+      0: { cellWidth: 12 },
+      1: { cellWidth: 30 },
+      2: { cellWidth: 32 },
+      3: { cellWidth: 30 },
+      4: { cellWidth: 28 },
+      5: { cellWidth: 28 },
+      6: { cellWidth: 22, fontStyle: 'bold' },
+    },
+    styles: { cellPadding: 1.5, lineColor: [203, 213, 225], lineWidth: 0.2 },
+  });
+
+  curY = doc.lastAutoTable.finalY + 4;
+  doc.setFontSize(8);
+  doc.setFont('times', 'bold');
+  doc.text(
+    `Tare Setting Result: ${report.tests?.tareSetting?.result || 'N/A'} (Tolerance Limit: ±${report.tests?.tareSetting?.tolerance || 5} g) [Simplified Project Method]`,
+    margin,
+    curY
+  );
+  curY += 7;
+
+  // --- 6. DISCRIMINATION TEST (SIMPLIFIED CHECK VS INTERVAL D) ---
+  ensureSpace(30);
+  doc.setFontSize(10);
+  doc.setFont('times', 'bold');
+  doc.text('6. DISCRIMINATION TEST — SIMPLIFIED (Formula: Indication Change = Final - Initial vs d = 10 g)', margin, curY);
+  curY += 3;
+
+  const discRows = (report.tests?.discrimination?.observations || []).map((o) => [
+    o.seq || 1,
+    `${o.initialLoad} g`,
+    `${o.initialIndication} g`,
+    `${o.additionalLoad} g`,
+    `${o.finalIndication} g`,
+    o.indicationChange !== null ? `${o.indicationChange} g` : 'N/A',
+    o.expectedChange !== null ? `${o.expectedChange} g` : (o.scaleIntervalD ? `${o.scaleIntervalD} g` : '10 g'),
+    o.difference !== null ? `${o.difference} g` : 'N/A',
+    o.pass ? 'PASS' : o.status || 'FAIL',
+  ]);
+
+  autoTable(doc, {
+    startY: curY,
+    margin: { left: margin, right: margin },
+    head: [['Seq', 'Initial Load', 'Initial Ind', 'Added Load', 'Final Ind', 'Change', 'Expected (d)', 'Diff', 'Result']],
+    body: discRows.length > 0 ? discRows : [['1', 'N/A', 'N/A', 'N/A', 'N/A', 'N/A', '10 g', 'N/A', 'NOT_EVALUATED']],
+    theme: 'grid',
+    headStyles: {
+      fillColor: [241, 245, 249],
+      textColor: [15, 23, 42],
+      fontSize: 8,
+      font: 'times',
+      fontStyle: 'bold',
+      halign: 'center',
+    },
+    bodyStyles: {
+      fontSize: 7.5,
+      font: 'times',
+      textColor: [30, 41, 59],
+      halign: 'center',
+    },
+    columnStyles: {
+      0: { cellWidth: 10 },
+      1: { cellWidth: 22 },
+      2: { cellWidth: 22 },
+      3: { cellWidth: 20 },
+      4: { cellWidth: 22 },
+      5: { cellWidth: 22 },
+      6: { cellWidth: 22 },
+      7: { cellWidth: 22 },
+      8: { cellWidth: 20, fontStyle: 'bold' },
+    },
+    styles: { cellPadding: 1.5, lineColor: [203, 213, 225], lineWidth: 0.2 },
+  });
+
+  curY = doc.lastAutoTable.finalY + 4;
+  doc.setFontSize(8);
+  doc.setFont('times', 'bold');
+  doc.text(
+    `Discrimination Result: ${report.tests?.discrimination?.result || 'N/A'} (Tolerance Limit: <= ${report.tests?.discrimination?.tolerance || 5} g vs d=${report.tests?.discrimination?.scaleIntervalD || 10} g) [Simplified Check]`,
+    margin,
+    curY
+  );
+  curY += 7;
+
+  // --- 7. ZERO RETURN TEST ---
+  ensureSpace(30);
+  doc.setFontSize(10);
+  doc.setFont('times', 'bold');
+  doc.text('7. ZERO RETURN TEST (Formula: Zero Return Error = |Final Zero Indication - Initial Zero Indication|)', margin, curY);
+  curY += 3;
+
+  const zeroRows = (report.tests?.zeroReturn?.observations || []).map((o) => [
+    o.seq || 1,
+    `${o.initialZero} g`,
+    `${o.appliedLoad} g`,
+    `${o.durationMinutes} min`,
+    `${o.finalZero} g`,
+    o.zeroReturnError !== null ? `${o.zeroReturnError} g` : 'N/A',
+    `±${report.tests?.zeroReturn?.tolerance || 5} g`,
+    o.pass ? 'PASS' : o.status || 'FAIL',
+  ]);
+
+  autoTable(doc, {
+    startY: curY,
+    margin: { left: margin, right: margin },
+    head: [['Seq', 'Initial Zero', 'Applied Load', 'Duration', 'Final Zero', 'Zero Drift Error', 'Acceptance Limit', 'Result']],
+    body: zeroRows.length > 0 ? zeroRows : [['1', 'N/A', 'N/A', 'N/A', 'N/A', 'N/A', '±5 g', 'NOT_EVALUATED']],
+    theme: 'grid',
+    headStyles: {
+      fillColor: [241, 245, 249],
+      textColor: [15, 23, 42],
+      fontSize: 8,
+      font: 'times',
+      fontStyle: 'bold',
+      halign: 'center',
+    },
+    bodyStyles: {
+      fontSize: 7.5,
+      font: 'times',
+      textColor: [30, 41, 59],
+      halign: 'center',
+    },
+    columnStyles: {
+      0: { cellWidth: 12 },
+      1: { cellWidth: 24 },
+      2: { cellWidth: 26 },
+      3: { cellWidth: 20 },
+      4: { cellWidth: 24 },
+      5: { cellWidth: 28 },
+      6: { cellWidth: 28 },
+      7: { cellWidth: 20, fontStyle: 'bold' },
+    },
+    styles: { cellPadding: 1.5, lineColor: [203, 213, 225], lineWidth: 0.2 },
+  });
+
+  curY = doc.lastAutoTable.finalY + 4;
+  doc.setFontSize(8);
+  doc.setFont('times', 'bold');
+  doc.text(
+    `Zero Return Result: ${report.tests?.zeroReturn?.result || 'N/A'} (Tolerance Limit: ±${report.tests?.zeroReturn?.tolerance || 5} g)`,
+    margin,
+    curY
+  );
+  curY += 7;
+
+  // --- INSPECTOR ATTESTATION & SIGN-OFF BOX ---
+  ensureSpace(42);
   doc.setDrawColor(148, 163, 184);
   doc.setLineWidth(0.3);
-  doc.rect(margin, curY, pageWidth - margin * 2, 22);
+  doc.rect(margin, curY, pageWidth - margin * 2, 28);
 
   doc.setFontSize(8);
   doc.setFont('times', 'bold');
@@ -375,18 +685,24 @@ export async function downloadReportPDF(report) {
   doc.text(commentLines, margin + 3, curY + 10);
 
   doc.setFont('times', 'bold');
-  doc.text(`Authorized Inspector Signature: ${report.inspector} (${report.approvalDate || report.testDate})`, margin + 3, curY + 19);
+  doc.setTextColor(15, 23, 42);
+  doc.text(`Testing Lab Officer: ${report.labAssistant || 'Laboratory Officer'} (${report.testDate})`, margin + 3, curY + 20);
+  doc.text(`Authorized Inspector: ${report.inspector || 'Certified Inspector'} (${report.approvalDate || report.testDate})`, margin + 3, curY + 25);
 
-  // Bottom legal stamp
-  doc.setFontSize(7);
-  doc.setFont('times', 'italic');
-  doc.setTextColor(148, 163, 184);
-  doc.text(
-    `Official Verification Document ID: ${report.reportNumber} • Generated on ${new Date().toISOString()} • Confidential & Proprietary`,
-    pageWidth / 2,
-    pageHeight - 6,
-    { align: 'center' }
-  );
+  // Multi-page footer
+  const totalPages = doc.internal.getNumberOfPages();
+  for (let p = 1; p <= totalPages; p++) {
+    doc.setPage(p);
+    doc.setFontSize(7);
+    doc.setFont('times', 'italic');
+    doc.setTextColor(148, 163, 184);
+    doc.text(
+      `Official Verification Document ID: ${report.reportNumber} • Page ${p} of ${totalPages} • Generated on ${new Date().toISOString()} • Confidential & Proprietary`,
+      pageWidth / 2,
+      pageHeight - 6,
+      { align: 'center' }
+    );
+  }
 
   // Trigger browser download
   doc.save(`${report.reportNumber}_${report.serialNumber}.pdf`);

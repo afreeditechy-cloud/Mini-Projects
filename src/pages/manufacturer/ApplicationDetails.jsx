@@ -2,13 +2,8 @@ import React from 'react';
 import StatusBadge from '../../components/common/StatusBadge';
 import {
   ArrowLeft,
-  Download,
-  Printer,
   FileCheck2,
-  AlertCircle,
-  Building2,
   Scale,
-  Calendar,
   Clock,
   ShieldCheck,
 } from 'lucide-react';
