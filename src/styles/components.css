@@ -115,7 +115,6 @@
   cursor: pointer;
   transition: all var(--transition-fast);
   white-space: nowrap;
-  user-select: none;
   line-height: 1.25;
 }
 
@@ -629,21 +628,25 @@
   gap: 0.5rem;
   border-bottom: 1px solid var(--border-subtle);
   margin-bottom: 1.5rem;
+  overflow-x: auto;
+  white-space: nowrap;
+  padding-bottom: 2px;
 }
 
 .tab-btn {
-  padding: 0.75rem 1.25rem;
+  padding: 0.75rem 1.15rem;
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
   font-weight: 500;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   color: var(--text-muted);
   cursor: pointer;
   display: flex;
   align-items: center;
   gap: 0.5rem;
   transition: all var(--transition-fast);
+  flex-shrink: 0;
 }
 
 .tab-btn:hover {
@@ -655,3 +658,41 @@
   border-bottom-color: var(--primary);
   font-weight: 600;
 }
+
+/* Sticky Bottom Action Bar for long observation pages */
+.sticky-bottom-bar-container {
+  position: sticky;
+  bottom: 0;
+  background-color: #ffffff;
+  border-top: 2px solid var(--border-medium);
+  box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.08);
+  padding: 0.85rem 1.25rem;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1.5rem;
+  border-bottom-left-radius: var(--radius-lg);
+  border-bottom-right-radius: var(--radius-lg);
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.sticky-bottom-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.sticky-bottom-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.eval-session-body {
+  padding-bottom: 1.5rem;
+}
+

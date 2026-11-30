@@ -3,7 +3,7 @@ import Modal from '../../components/common/Modal';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import StatusBadge from '../../components/common/StatusBadge';
 import EmptyState from '../../components/common/EmptyState';
-import { UserPlus, Search, Edit2, ShieldAlert, Check, X } from 'lucide-react';
+import { UserPlus, Search, Edit2 } from 'lucide-react';
 import { saveUser, updateUser, toggleUserStatus } from '../../services/storage';
 
 export default function UserManagement({ users, refreshData, onToast }) {

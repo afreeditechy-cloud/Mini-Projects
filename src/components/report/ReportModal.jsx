@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import Modal from '../common/Modal';
 import PrintableReport from './PrintableReport';
 import { downloadReportPDF } from '../../services/reportService';
-import { Printer, Download, CheckCircle2 } from 'lucide-react';
+import { Printer, Download } from 'lucide-react';
 
 export default function ReportModal({ isOpen, onClose, report, onToast }) {
   const [downloading, setDownloading] = useState(false);
